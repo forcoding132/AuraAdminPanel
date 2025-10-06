@@ -44,6 +44,9 @@
                                     {% endif %}
                                 </td>
                                 <td>
+                                    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#qrModal{{ ticket.id }}">
+                                        QR Code
+                                    </button>
                                     <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editModal{{ ticket.id }}">
                                         Edit
                                     </button>
@@ -95,6 +98,32 @@
                                                 <button type="submit" class="btn btn-primary">Update Ticket</button>
                                             </div>
                                         </form>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="modal fade" id="qrModal{{ ticket.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">QR Code - {{ ticket.serial_number }}</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body text-center">
+                                            <img src="{{ url_for('generate_qrcode', serial_number=ticket.serial_number) }}" 
+                                                 alt="QR Code for {{ ticket.serial_number }}" 
+                                                 class="img-fluid mb-3">
+                                            <p><strong>Serial Number:</strong> {{ ticket.serial_number }}</p>
+                                            <p class="text-muted">Scan this QR code to check in the ticket</p>
+                                            <a href="{{ url_for('generate_qrcode', serial_number=ticket.serial_number) }}" 
+                                               download="ticket_{{ ticket.serial_number }}.png" 
+                                               class="btn btn-primary">
+                                                Download QR Code
+                                            </a>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

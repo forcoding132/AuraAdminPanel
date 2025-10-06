@@ -1,10 +1,12 @@
-from flask import Flask, render_template, request, redirect, url_for, session, flash
+from flask import Flask, render_template, request, redirect, url_for, session, flash, send_file
 from flask_session import Session
 from sqlalchemy import create_engine, text
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
 import os
 from dotenv import load_dotenv
+import qrcode
+from io import BytesIO
 
 load_dotenv()
 
@@ -206,6 +208,35 @@ def delete_ticket(ticket_id):
         flash(f'Error deleting ticket: {str(e)}', 'danger')
     
     return redirect(url_for('all_tickets'))
+
+@app.route('/qrcode/<serial_number>')
+def generate_qrcode(serial_number):
+    if 'logged_in' not in session:
+        return redirect(url_for('login'))
+    
+    qr = qrcode.QRCode(
+        version=1,
+        error_correction=qrcode.constants.ERROR_CORRECT_L,
+        box_size=10,
+        border=4,
+    )
+    qr.add_data(serial_number)
+    qr.make(fit=True)
+    
+    img = qr.make_image(fill_color="black", back_color="white")
+    
+    buf = BytesIO()
+    img.save(buf, format='PNG')
+    buf.seek(0)
+    
+    return send_file(buf, mimetype='image/png')
+
+@app.route('/scanner')
+def scanner():
+    if 'logged_in' not in session:
+        return redirect(url_for('login'))
+    
+    return render_template('scanner.html')
 
 if __name__ == '__main__':
     app.config['DEBUG'] = False
