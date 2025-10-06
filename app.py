@@ -155,6 +155,58 @@ def add_ticket():
     
     return redirect(url_for('all_tickets'))
 
+@app.route('/edit-ticket/<ticket_id>', methods=['POST'])
+def edit_ticket(ticket_id):
+    if 'logged_in' not in session:
+        return redirect(url_for('login'))
+    
+    buyer_name = request.form.get('buyer_name')
+    contact_number = request.form.get('contact_number')
+    ticket_type = request.form.get('ticket_type')
+    payment_status = request.form.get('payment_status')
+    
+    try:
+        with engine.connect() as conn:
+            conn.execute(
+                text("""
+                    UPDATE tickets 
+                    SET buyer_name = :name, contact_number = :contact, 
+                        ticket_type = :type, payment_status = :payment
+                    WHERE id = :id
+                """),
+                {
+                    'name': buyer_name,
+                    'contact': contact_number,
+                    'type': ticket_type,
+                    'payment': payment_status,
+                    'id': ticket_id
+                }
+            )
+            conn.commit()
+        flash('Ticket updated successfully!', 'success')
+    except Exception as e:
+        flash(f'Error updating ticket: {str(e)}', 'danger')
+    
+    return redirect(url_for('all_tickets'))
+
+@app.route('/delete-ticket/<ticket_id>', methods=['POST'])
+def delete_ticket(ticket_id):
+    if 'logged_in' not in session:
+        return redirect(url_for('login'))
+    
+    try:
+        with engine.connect() as conn:
+            conn.execute(
+                text("DELETE FROM tickets WHERE id = :id"),
+                {'id': ticket_id}
+            )
+            conn.commit()
+        flash('Ticket deleted successfully!', 'success')
+    except Exception as e:
+        flash(f'Error deleting ticket: {str(e)}', 'danger')
+    
+    return redirect(url_for('all_tickets'))
+
 if __name__ == '__main__':
     app.config['DEBUG'] = False
     init_db()
