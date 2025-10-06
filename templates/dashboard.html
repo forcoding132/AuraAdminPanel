@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Qawwali Night Admin{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4">🎫 Ticket Search Dashboard</h2>
+        
+        <div class="card shadow mb-4">
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <input type="text" class="form-control" name="serial_number" placeholder="Enter Ticket Serial Number" required>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-primary w-100">Search Ticket</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {% if error %}
+        <div class="alert alert-danger">
+            <h5>{{ error }}</h5>
+        </div>
+        {% endif %}
+
+        {% if ticket %}
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4>Ticket Details</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Serial Number:</strong> {{ ticket.serial_number }}</p>
+                        <p><strong>Buyer Name:</strong> {{ ticket.buyer_name }}</p>
+                        <p><strong>Contact Number:</strong> {{ ticket.contact_number }}</p>
+                        <p><strong>Ticket Type:</strong> <span class="badge bg-info">{{ ticket.ticket_type }}</span></p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Payment Status:</strong> 
+                            <span class="badge payment-{{ ticket.payment_status.lower() }}">{{ ticket.payment_status }}</span>
+                        </p>
+                        <p><strong>Purchase Date:</strong> {{ ticket.purchase_date.strftime('%Y-%m-%d %H:%M') if ticket.purchase_date else 'N/A' }}</p>
+                        <p><strong>Check-in Status:</strong> 
+                            {% if ticket.checked_in %}
+                                <span class="badge bg-success">✅ Checked In</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Not Checked In</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+                
+                {% if not ticket.checked_in %}
+                <div class="mt-3">
+                    <form method="POST" action="{{ url_for('mark_used', serial_number=ticket.serial_number) }}">
+                        <button type="submit" class="btn btn-success btn-lg">✅ Mark as Used</button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

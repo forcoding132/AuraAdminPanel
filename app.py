@@ -1,0 +1,151 @@
+from flask import Flask, render_template, request, redirect, url_for, session, flash
+from flask_session import Session
+from sqlalchemy import create_engine, text
+from datetime import datetime
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+app = Flask(__name__)
+app.config['SECRET_KEY'] = os.getenv('SESSION_SECRET', 'dev-secret-key-change-in-production')
+app.config['SESSION_TYPE'] = 'filesystem'
+Session(app)
+
+DATABASE_URL = os.getenv('DATABASE_URL')
+if not DATABASE_URL:
+    raise ValueError("DATABASE_URL environment variable is not set")
+engine = create_engine(DATABASE_URL)
+
+ADMIN_USERNAME = 'admin'
+ADMIN_PASSWORD = 'admin123'
+
+def init_db():
+    with engine.connect() as conn:
+        conn.execute(text("""
+            CREATE TABLE IF NOT EXISTS tickets (
+                id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                serial_number TEXT UNIQUE NOT NULL,
+                buyer_name TEXT NOT NULL,
+                contact_number TEXT NOT NULL,
+                ticket_type TEXT NOT NULL,
+                payment_status TEXT NOT NULL,
+                purchase_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                checked_in BOOLEAN DEFAULT FALSE
+            )
+        """))
+        conn.commit()
+
+@app.route('/')
+def index():
+    if 'logged_in' not in session:
+        return redirect(url_for('login'))
+    return redirect(url_for('dashboard'))
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        
+        if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
+            session['logged_in'] = True
+            session['username'] = username
+            flash('Login successful!', 'success')
+            return redirect(url_for('dashboard'))
+        else:
+            flash('Invalid credentials. Please try again.', 'danger')
+    
+    return render_template('login.html')
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    flash('You have been logged out.', 'info')
+    return redirect(url_for('login'))
+
+@app.route('/dashboard', methods=['GET', 'POST'])
+def dashboard():
+    if 'logged_in' not in session:
+        return redirect(url_for('login'))
+    
+    ticket = None
+    error = None
+    
+    if request.method == 'POST':
+        serial_number = request.form.get('serial_number')
+        
+        with engine.connect() as conn:
+            result = conn.execute(
+                text("SELECT * FROM tickets WHERE serial_number = :serial"),
+                {'serial': serial_number}
+            )
+            ticket = result.fetchone()
+            
+            if not ticket:
+                error = "❌ Invalid Ticket Serial Number"
+    
+    return render_template('dashboard.html', ticket=ticket, error=error)
+
+@app.route('/mark-used/<serial_number>', methods=['POST'])
+def mark_used(serial_number):
+    if 'logged_in' not in session:
+        return redirect(url_for('login'))
+    
+    with engine.connect() as conn:
+        conn.execute(
+            text("UPDATE tickets SET checked_in = TRUE WHERE serial_number = :serial"),
+            {'serial': serial_number}
+        )
+        conn.commit()
+    
+    flash('Ticket marked as checked in!', 'success')
+    return redirect(url_for('dashboard'))
+
+@app.route('/all-tickets')
+def all_tickets():
+    if 'logged_in' not in session:
+        return redirect(url_for('login'))
+    
+    with engine.connect() as conn:
+        result = conn.execute(text("SELECT * FROM tickets ORDER BY purchase_date DESC"))
+        tickets = result.fetchall()
+    
+    return render_template('all_tickets.html', tickets=tickets)
+
+@app.route('/add-ticket', methods=['POST'])
+def add_ticket():
+    if 'logged_in' not in session:
+        return redirect(url_for('login'))
+    
+    serial_number = request.form.get('serial_number')
+    buyer_name = request.form.get('buyer_name')
+    contact_number = request.form.get('contact_number')
+    ticket_type = request.form.get('ticket_type')
+    payment_status = request.form.get('payment_status')
+    
+    try:
+        with engine.connect() as conn:
+            conn.execute(
+                text("""
+                    INSERT INTO tickets (serial_number, buyer_name, contact_number, ticket_type, payment_status)
+                    VALUES (:serial, :name, :contact, :type, :payment)
+                """),
+                {
+                    'serial': serial_number,
+                    'name': buyer_name,
+                    'contact': contact_number,
+                    'type': ticket_type,
+                    'payment': payment_status
+                }
+            )
+            conn.commit()
+        flash('Ticket added successfully!', 'success')
+    except Exception as e:
+        flash(f'Error adding ticket: {str(e)}', 'danger')
+    
+    return redirect(url_for('all_tickets'))
+
+if __name__ == '__main__':
+    init_db()
+    app.run(host='0.0.0.0', port=5000, debug=True)

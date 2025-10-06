@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}All Tickets - Qawwali Night Admin{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4">🎫 All Tickets</h2>
+        
+        <button class="btn btn-success mb-3" data-bs-toggle="modal" data-bs-target="#addTicketModal">
+            + Add New Ticket
+        </button>
+
+        <div class="card shadow">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Serial Number</th>
+                                <th>Buyer Name</th>
+                                <th>Contact</th>
+                                <th>Type</th>
+                                <th>Payment Status</th>
+                                <th>Purchase Date</th>
+                                <th>Check-in Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ticket in tickets %}
+                            <tr>
+                                <td><strong>{{ ticket.serial_number }}</strong></td>
+                                <td>{{ ticket.buyer_name }}</td>
+                                <td>{{ ticket.contact_number }}</td>
+                                <td><span class="badge bg-info">{{ ticket.ticket_type }}</span></td>
+                                <td><span class="badge payment-{{ ticket.payment_status.lower() }}">{{ ticket.payment_status }}</span></td>
+                                <td>{{ ticket.purchase_date.strftime('%Y-%m-%d %H:%M') if ticket.purchase_date else 'N/A' }}</td>
+                                <td>
+                                    {% if ticket.checked_in %}
+                                        <span class="badge bg-success">✅ Checked In</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Not Checked In</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addTicketModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Ticket</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('add_ticket') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Serial Number</label>
+                        <input type="text" class="form-control" name="serial_number" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Buyer Name</label>
+                        <input type="text" class="form-control" name="buyer_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Contact Number</label>
+                        <input type="text" class="form-control" name="contact_number" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Ticket Type</label>
+                        <select class="form-select" name="ticket_type" required>
+                            <option value="">Select Type</option>
+                            <option value="VIP">VIP</option>
+                            <option value="Regular">Regular</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Payment Status</label>
+                        <select class="form-select" name="payment_status" required>
+                            <option value="">Select Status</option>
+                            <option value="Paid">Paid</option>
+                            <option value="Pending">Pending</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Add Ticket</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
