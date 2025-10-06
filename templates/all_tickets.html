@@ -115,8 +115,7 @@
                                                  class="img-fluid mb-3">
                                             <p><strong>Serial Number:</strong> {{ ticket.serial_number }}</p>
                                             <p class="text-muted">Scan this QR code to check in the ticket</p>
-                                            <a href="{{ url_for('generate_qrcode', serial_number=ticket.serial_number) }}" 
-                                               download="ticket_{{ ticket.serial_number }}.png" 
+                                            <a href="{{ url_for('generate_qrcode', serial_number=ticket.serial_number, download='true') }}" 
                                                class="btn btn-primary">
                                                 Download QR Code
                                             </a>

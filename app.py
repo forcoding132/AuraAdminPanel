@@ -231,7 +231,17 @@ def generate_qrcode(serial_number):
     img.save(buf, format='PNG')
     buf.seek(0)
     
-    return send_file(buf, mimetype='image/png')
+    download = request.args.get('download', 'false').lower() == 'true'
+    
+    if download:
+        return send_file(
+            buf, 
+            mimetype='image/png',
+            as_attachment=True,
+            download_name=f'ticket_{serial_number}.png'
+        )
+    else:
+        return send_file(buf, mimetype='image/png')
 
 @app.route('/scanner')
 def scanner():
