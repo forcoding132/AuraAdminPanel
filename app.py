@@ -47,6 +47,8 @@ def init_db():
         """))
         conn.commit()
 
+init_db()
+
 @app.route('/')
 def index():
     if 'logged_in' not in session:
