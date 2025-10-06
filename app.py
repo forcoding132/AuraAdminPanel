@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 from flask_session import Session
 from sqlalchemy import create_engine, text
+from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime
 import os
 from dotenv import load_dotenv
@@ -8,7 +9,11 @@ from dotenv import load_dotenv
 load_dotenv()
 
 app = Flask(__name__)
-app.config['SECRET_KEY'] = os.getenv('SESSION_SECRET', 'dev-secret-key-change-in-production')
+
+SESSION_SECRET = os.getenv('SESSION_SECRET')
+if not SESSION_SECRET:
+    raise ValueError("SESSION_SECRET environment variable is not set")
+app.config['SECRET_KEY'] = SESSION_SECRET
 app.config['SESSION_TYPE'] = 'filesystem'
 Session(app)
 
@@ -17,8 +22,12 @@ if not DATABASE_URL:
     raise ValueError("DATABASE_URL environment variable is not set")
 engine = create_engine(DATABASE_URL)
 
-ADMIN_USERNAME = 'admin'
-ADMIN_PASSWORD = 'admin123'
+ADMIN_USERNAME = os.getenv('ADMIN_USERNAME')
+ADMIN_PASSWORD_PLAIN = os.getenv('ADMIN_PASSWORD')
+if not ADMIN_USERNAME or not ADMIN_PASSWORD_PLAIN:
+    raise ValueError("ADMIN_USERNAME and ADMIN_PASSWORD environment variables must be set")
+
+ADMIN_PASSWORD_HASH = generate_password_hash(ADMIN_PASSWORD_PLAIN)
 
 def init_db():
     with engine.connect() as conn:
@@ -48,7 +57,7 @@ def login():
         username = request.form.get('username')
         password = request.form.get('password')
         
-        if username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
+        if username == ADMIN_USERNAME and password and check_password_hash(ADMIN_PASSWORD_HASH, password):
             session['logged_in'] = True
             session['username'] = username
             flash('Login successful!', 'success')
@@ -147,5 +156,6 @@ def add_ticket():
     return redirect(url_for('all_tickets'))
 
 if __name__ == '__main__':
+    app.config['DEBUG'] = False
     init_db()
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=False)

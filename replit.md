@@ -45,12 +45,20 @@ A Flask-based web application for managing ticket sales and check-ins for a Qaww
 - `checked_in`: Boolean (default false)
 
 ## Environment Variables
+Required environment variables (all must be set):
 - `DATABASE_URL`: Supabase PostgreSQL connection string
-- `SESSION_SECRET`: Flask session secret key
+- `SESSION_SECRET`: Flask session secret key (must be a strong random value)
+- `ADMIN_USERNAME`: Admin login username
+- `ADMIN_PASSWORD`: Admin login password
 
-## Admin Credentials
-- Username: `admin`
-- Password: `admin123`
+## Security Features
+- All credentials stored as environment variables (not hardcoded)
+- Password hashing using Werkzeug's security functions
+- Secure password comparison with `check_password_hash`
+- Session secrets enforced (no insecure fallbacks)
+- Debug mode disabled for production use
+- Secure session management with Flask-Session
+- No plaintext password storage or comparison
 
 ## Tech Stack
 - Flask 3.1.2
